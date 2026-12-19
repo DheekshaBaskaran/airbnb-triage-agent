@@ -1,0 +1,81 @@
+import os
+import psycopg2
+from dotenv import load_dotenv
+load_dotenv()
+
+def get_connection():
+    return psycopg2.connect(os.getenv("DATABASE_URL"))
+
+#makes a table if it doesn't already exists, automatically gives every row a unique id
+#text = any string (guest message or 'routine')
+#double precision[] list of decimals for 384 number embedding vector 
+#timestamps stamps exact date/time when row is added
+def init_db():
+    conn = get_connection()
+    cur = conn.cursor()
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS house_manual (
+            id SERIAL PRIMARY KEY,
+            category TEXT,
+            content TEXT,
+            embedding DOUBLE PRECISION[]
+        );
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS triage_logs (
+            id SERIAL PRIMARY KEY,
+            guest_message TEXT,
+            action TEXT,
+            similarity_score DOUBLE PRECISION,
+            detail TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+
+    conn.commit()
+    cur.close()
+    conn.close()
+ # INSERT INTO  adds a new row; %s are  placeholders for  4 values
+def log_triage(guest_message, action, score, detail):
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        INSERT INTO triage_logs (guest_message, action, similarity_score, detail)
+        VALUES (%s, %s, %s, %s);
+        """,
+        (guest_message, action, float(score), detail)  # Fills the 4 %s spots
+    )
+    conn.commit() #presses save so postgres keeps the new row
+    cur.close()
+    conn.close()  
+# closes messsger and connection
+
+#reads the rows (no commit needed since we're just reading)
+# select * grabs all columns, sorts by descending so newest rows at the top 
+#stops after 10 rows (limit)
+def get_recent_logs(limit=10):
+    conn = get_connection()
+    cur = conn.cursor() 
+    cur.execute(
+        "SELECT * FROM triage_logs ORDER BY created_at DESC LIMIT %s;",
+        (limit,)                       
+    )
+
+
+    rows = cur.fetchall() #gets results and stores in python list
+    cur.close()
+    conn.close()
+    return rows
+
+
+
+
+if __name__ == "__main__":               # Only runs when you run this file directly
+    init_db()                            # Makes sure the tables exist
+    log_triage("What is the wifi?", "ROUTINE", 0.72, "Test reply")  # Saves 1 fake row
+    print(get_recent_logs(5))            # Prints the newest 5 rows from Supabase
+
+
