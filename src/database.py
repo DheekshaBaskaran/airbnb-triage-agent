@@ -1,6 +1,7 @@
 import os
 import psycopg2
 from dotenv import load_dotenv
+
 load_dotenv()
 
 def get_connection():
@@ -70,12 +71,30 @@ def get_recent_logs(limit=10):
     conn.close()
     return rows
 
+def fill_manual_embeddings():
+    from triage_engine import get_embedding
+    conn = get_connection()
+    cur = conn.cursor()
 
+    #gets every row that doesn't have an embedding yet
+    cur.execute("SELECT id, content FROM house_manual WHERE embedding IS NULL")
+    rows = cur.fetchall()
+
+    #finds vector for each row and save it back with update
+    for row_id, content in rows:
+        vec = get_embedding(content).tolist()
+        cur.execute(
+            "UPDATE house_manual SET embedding = %s WHERE id = %s;", (vec,row_id)
+        )#UPDATE finds each existing row by its id and fills in  blank embedding slot.
+    conn.commit()
+    cur.close()
+    conn.close()
+    print(f"Updated {len(rows)} rows with embeddings")
 
 
 if __name__ == "__main__":               # Only runs when you run this file directly
     init_db()                            # Makes sure the tables exist
-    log_triage("What is the wifi?", "ROUTINE", 0.72, "Test reply")  # Saves 1 fake row
-    print(get_recent_logs(5))            # Prints the newest 5 rows from Supabase
+    fill_manual_embeddings()
+  
 
 
