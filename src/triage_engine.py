@@ -57,7 +57,7 @@ HARD_STOP_KEYWORDS = [
     # Broken things
     "broken", "not working", "doesn't work", "won't turn on", "stopped working",
     # Safety
-    "fire", "smoke", "gas", "smell", "carbon monoxide", "sparks",
+    "on fire", "fire alarm", "smoke", "smell gas", "gas leak", "smell", "carbon monoxide", "sparks",
     # Medical
     "emergency", "hurt", "injured", "hospital", "911", "ambulance",
     # Water damage
@@ -65,7 +65,7 @@ HARD_STOP_KEYWORDS = [
     # Property damage
     "damage", "broke", "cracked", "stain",
     # Cleanliness
-    "dirty", "not clean", "not ready",
+    "dirty", "not clean", "not ready","cleaners", "still here"
     # Money
     "refund", "money back", "discount", "charge", "price", "cost",
     # Reservation changes
@@ -79,7 +79,7 @@ HARD_STOP_KEYWORDS = [
     # Pests and wildlife
     "bear", "bugs", "mice", "snake",
     # Complaints
-    "complaint", "disappointed", "unacceptable", "review", "police", "noise",
+    "complaint", "disappointed", "unacceptable", "review", "police", "noise","keeps going off", "won't stop"
 ]
 
 #checks if the message contains one of these key words
