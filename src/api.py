@@ -13,7 +13,7 @@ class MessageRequest(BaseModel):
 def health_check():
     return {"status": "ok"}
 
-#POST /triage accepts guest message, runs engine and returns JSON
+#POST /triage accepts guest message, runs engine and returns JSON (returns the score, response, action)
 @app.post("/triage")
 def run_triage(req: MessageRequest):
     action, score, detail = triage_message(req.message)
