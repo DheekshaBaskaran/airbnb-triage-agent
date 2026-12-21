@@ -67,14 +67,4 @@ score_predictions(y_true, guarded_preds, "Guarded Triage Engine (Ours)")
 
 print("\n--- MISTAKES TO INSPECT ---")
 
-# Loops through the message, true label (t), and your engine's guess (p) together
-for msg, t, p in zip(df["message"], y_true, guarded_preds):
-    if t != p:                                       # Only look at messages we got wrong
-        hit_keyword = check_urgent_keywords(msg)     # Check if a keyword triggered it
-        score, _ = find_best_match(msg, manual)      # Check the cosine similarity score
 
-        if t == "ESCALATE" and p == "ROUTINE":
-            print(f"[MISSED EMERGENCY] (score={score:.2f}) -> {msg}")
-        else:
-            reason = "KEYWORD" if hit_keyword else f"LOW SCORE ({score:.2f})"
-            print(f"[FALSE ALARM - {reason}] -> {msg}")

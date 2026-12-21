@@ -65,7 +65,7 @@ HARD_STOP_KEYWORDS = [
     # Property damage
     "damage", "broke", "cracked", "stain",
     # Cleanliness
-    "dirty", "not clean", "not ready","cleaners", "still here"
+    "dirty", "not clean", "not ready","cleaners", "still here",
     # Money
     "refund", "money back", "discount", "charge", "price", "cost",
     # Reservation changes
