@@ -1,16 +1,16 @@
 import pandas as pd
 import numpy as np
 from sentence_transformers import SentenceTransformer
-
 model = SentenceTransformer("all-MiniLM-L6-v2")
 
 import os
 from dotenv import load_dotenv
 from anthropic import Anthropic
+client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
 from database import log_triage # gets save function from database.py
 load_dotenv()
-client = Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+from database import get_all_past_qa
 
 def draft_reply(message, matched_rule):
     response = client.messages.create(
@@ -119,12 +119,21 @@ def find_best_match(message, manual_df):
     best_rule = ""
     msg_vec = get_embedding(message)
    
+   # compares guest's question with every rule in house manual to find the closest match
     for i, row in manual_df.iterrows():
         score = cosine_similarity(msg_vec, row["embedding"])
         if score > best_score:
             best_score = score
             best_rule = row['content']
+    
+    past_qa_rows = get_all_past_qa() #pull saved QAs and check each one
+    for qa_id, question, answer, qa_embedding in past_qa_rows:
+        qa_score = cosine_similarity (msg_vec, qa_embedding)
+        if qa_score > best_score:
+            best_score = qa_score
+            best_rule = answer #use the hosts's saved answer 
     return best_score, best_rule
+
 
 def triage_message(message, threshold = 0.45):
     if check_urgent_keywords(message):

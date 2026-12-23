@@ -2,7 +2,7 @@ import streamlit as st #for interactive web app (buttons, etc)
 import requests #sends http requests (POST, GET) to fastapi backend
 import pandas as pd
 
-API_URL = "http://127.0.0.1:8000"
+API_URL = "http://127.0.0.1:8001"
 
 st.title("Airbnb Guest Triage Agent") #page heading
 
@@ -11,7 +11,7 @@ tab1, tab2 = st.tabs(['Live Tester', 'Ops Dashboard']) #2 clickable tabs
 #tab1 (live tester)
 
 with tab1: 
-    msg = st.text_area("Enter a gurst message:", placeholder='e.g. What is the wifi password?')
+    msg = st.text_area("Enter a guest message:", placeholder='e.g. What is the wifi password?')
 
     if st.button("Run Triage"): #when the button is clicked, checks if box not empty
         if msg.strip():
@@ -22,11 +22,35 @@ with tab1:
             # Show a red alert for ESCALATE or a green box for ROUTINE
             if data["action"] == "ESCALATE":
                 st.error(f"ACTION: {data['action']} (Score: {data['similarity_score']})")
+                st.session_state["last_escalated"] = msg  # Save the question so the form appears
             else:
                 st.success(f"ACTION: {data['action']} (Score: {data['similarity_score']})")
+                st.session_state["last_escalated"] = None  # Hide the form if it's ROUTINE
 
             st.write("**Response / Reason:**")
             st.write(data["detail"])
+   
+   # Checks Streamlit's temporary memory to see if the last message escalated; if so, shows the form to save your answer to Supabase
+    if st.session_state.get("last_escalated"):
+            st.divider()  # Adds horizontal line
+            st.subheader("Teach the Agent (Save Host Answer)")
+            st.write(f"**Guest asked:** {st.session_state['last_escalated']}")
+            
+            host_answer = st.text_area("Your approved answer:")
+            
+            if st.button("Save Host Answer"):
+                if host_answer.strip():
+                    # Send the question and your answer to your new POST /qa endpoint
+                    qa_res = requests.post(
+                        f"{API_URL}/qa",
+                        json={
+                            "question": st.session_state["last_escalated"],
+                            "answer": host_answer
+                        }
+                    )
+                    if qa_res.status_code == 200:
+                        st.success("Saved! Try running that same question again.")
+                        st.session_state["last_escalated"] = None  # Hide the form after saving
 
 #tab2 ops dashboard
 with tab2:

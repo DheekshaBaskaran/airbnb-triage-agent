@@ -1,12 +1,24 @@
 from fastapi import FastAPI                  # Imports the web framework
 from pydantic import BaseModel               # Validates incoming JSON data automatically
-from triage_engine import triage_message     
-from database import get_recent_logs  
+from database import get_recent_logs, save_past_qa 
+from triage_engine import triage_message, get_embedding  
+
 
 app = FastAPI(title = "Airbnb Triage Agent") #creates web server app
 
 class MessageRequest(BaseModel):
     message: str        #defines the shape of the json data a user must send to /triage
+
+class QARequest(BaseModel):
+    question: str  # Must be a text string
+    answer: str    
+
+# POST endpoint because we are sending new data to save in the database
+@app.post("/qa")
+def add_past_qa(request: QARequest):
+    embedding = get_embedding(request.question) #turn guest's q into embedding vector
+    save_past_qa(request.question, request.answer, embedding) #save to database
+    return {"status": "saved", "question": request.question}
 
 #GET / checks if server is alive
 @app.get("/")

@@ -23,7 +23,16 @@ def init_db():
             embedding DOUBLE PRECISION[]
         );
     """)
-
+# Create the past_qa table 
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS past_qa (
+            id SERIAL PRIMARY KEY,
+            question TEXT NOT NULL,
+            answer TEXT NOT NULL,
+            embedding DOUBLE PRECISION[],
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS triage_logs (
             id SERIAL PRIMARY KEY,
@@ -71,6 +80,34 @@ def get_recent_logs(limit=10):
     conn.close()
     return rows
 
+def save_past_qa(question, answer, embedding):
+    conn = get_connection()
+    cur = conn.cursor()
+    clean_embedding = []
+    for i in embedding:
+        clean_embedding.append(float(i)) #convert each numpy float to a standard Python float
+    
+    cur.execute(
+        """INSERT INTO past_qa(question, answer, embedding)
+        VALUES(%s, %s, %s);
+        """,
+        (question, answer, clean_embedding) #fills placeholders
+    )
+
+    conn.commit()  # Saves the new row to Supabase
+    cur.close()
+    conn.close()
+
+def get_all_past_qa():
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT id, question, answer, embedding FROM past_qa;") #get the 4 columns we need
+    rows = cur.fetchall()
+
+    cur.close()
+    conn.close()
+    return rows
+  
 def fill_manual_embeddings():
     from triage_engine import get_embedding
     conn = get_connection()
