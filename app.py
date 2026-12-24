@@ -2,7 +2,7 @@ import streamlit as st #for interactive web app (buttons, etc)
 import requests #sends http requests (POST, GET) to fastapi backend
 import pandas as pd
 
-API_URL = "http://127.0.0.1:8001"
+API_URL = "https://airbnb-triage-agent-production.up.railway.app" # Points Streamlit to  24/7 live FastAPI server on Railway
 
 st.title("Airbnb Guest Triage Agent") #page heading
 
