@@ -1,5 +1,5 @@
 from fastapi import FastAPI, BackgroundTasks, Depends, HTTPException #lets us run slow work after replying 200 OK bc ownerrez has 4 sec timeout for server to reply                 # Imports the web framework
-from pydantic import BaseModel               # Validates incoming JSON data automatically
+from pydantic import BaseModel    # Validates incoming JSON data automatically
 from database import get_recent_logs, save_past_qa 
 from triage_engine import triage_message, get_embedding  
 from typing import Optional
