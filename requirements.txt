@@ -1,0 +1,9 @@
+fastapi                 # Web framework for your API endpoints
+uvicorn                 # Server that runs FastAPI
+pydantic                # Validates incoming JSON data
+python-dotenv           # Reads environment variables
+psycopg2-binary         # Connects to your Supabase PostgreSQL database
+anthropic               # Calls Claude for ROUTINE replies
+sentence-transformers   # Loads all-MiniLM-L6-v2 for embeddings
+numpy                   # Runs your cosine similarity math
+pandas                  # Used by your triage engine
