@@ -7,3 +7,4 @@ anthropic               # Calls Claude for ROUTINE replies
 sentence-transformers   # Loads all-MiniLM-L6-v2 for embeddings
 numpy                   # Runs your cosine similarity math
 pandas                  # Used by your triage engine
+requests

@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+import requests #sends http requests to callmebot api
 from sentence_transformers import SentenceTransformer
 model = SentenceTransformer("all-MiniLM-L6-v2")
 
@@ -117,6 +118,36 @@ def find_best_match(message, property_id="ember_den"):
             best_rule = answer #use the hosts's saved answer 
     return best_score, best_rule
 
+def send_whatsapp_alert(message, reason, property_id='ember den'):
+
+    phone = os.getenv("CALLMEBOT_PHONE") #read phone num and api key from env
+    api_key = os.getenv("CALLMEBOT_API_KEY")
+
+    if not phone or not api_key: #if either missing, skip whatsapp alter
+        print("Skipping WhatsApp alert: CallMeBot credentials not set.")
+        return
+    # Format alert text that will show up on phone
+    alert_text = (
+        f"🚨 ESCALATION ({property_id})\n"
+        f"Reason: {reason}\n"
+        f"Guest message: {message}"
+    )
+    url = "https://api.callmebot.com/whatsapp.php"#callmebot api url and query parameters
+    params = {
+        "phone": phone,
+        "text": alert_text,
+        "apikey": api_key
+    }
+     # try/except makes sure network issues doesn't crash triage
+    try:
+        res = requests.get(url, params=params, timeout=10)
+        if res.status_code == 200:
+            print("WhatsApp alert sent!")
+        else:
+            print("WhatsApp alert failed:", res.status_code, res.text)
+    except Exception as e:
+        print("Error sending WhatsApp alert:", e)
+
 
 def triage_message(message, threshold = 0.45, thread_id = None, property_id="ember_den"):
     if check_urgent_keywords(message):
@@ -133,6 +164,10 @@ def triage_message(message, threshold = 0.45, thread_id = None, property_id="emb
             reply = draft_reply(message, best_rule, history = history) #pass history to claude
             action, score, detail= "ROUTINE", best_score, reply
     log_triage(message, action, score, detail, thread_id = thread_id, property_id=property_id) #saves decision to supabase; thread id: saves which guest sent message
+
+    if action == "ESCALATE":
+        send_whatsapp_alert(message, detail, property_id = property_id) #detail = reason for escalation
+        
     return action, score, detail
     
 
