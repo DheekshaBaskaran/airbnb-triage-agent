@@ -11,12 +11,18 @@ tab1, tab2 = st.tabs(['Live Tester', 'Ops Dashboard']) #2 clickable tabs
 #tab1 (live tester)
 
 with tab1: 
+    thread_id = st.text_input("Guest/Thread ID (Optional):", placeholder="e.g. guest_sarah") #textbox to group messages from same guest
     msg = st.text_area("Enter a guest message:", placeholder='e.g. What is the wifi password?')
 
     if st.button("Run Triage"): #when the button is clicked, checks if box not empty
         if msg.strip():
-            #sends message as json to POST /triage endpoint
-            res = requests.post(f'{API_URL}/triage', json={"message":msg}) 
+            if thread_id.strip():
+                clean_thread_id = thread_id.strip() # Turn a blank input box into None so we don't save empty strings as a thread_id
+            else:
+                clean_thread_id = None
+
+            #sends message adn thread_id as json to POST /triage endpoint
+            res = requests.post(f'{API_URL}/triage', json={"message":msg, "thread_id": clean_thread_id}) 
             data = res.json() #converts JSON response to dictionary in python
 
             # Show a red alert for ESCALATE or a green box for ROUTINE
@@ -59,5 +65,5 @@ with tab2:
         rows = res.json()["logs"]
 
 #turns the rows into a labled table and displays
-        df = pd.DataFrame(rows, columns=["ID", "Guest Message", "Action", "Score", "Detail", "Timestamp"])
+        df = pd.DataFrame(rows, columns=["ID", "Guest Message", "Action", "Score", "Detail", "Timestamp", "Thread ID"])
         st.dataframe(df, use_container_width=True)

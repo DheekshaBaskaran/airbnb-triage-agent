@@ -2,12 +2,13 @@ from fastapi import FastAPI                  # Imports the web framework
 from pydantic import BaseModel               # Validates incoming JSON data automatically
 from database import get_recent_logs, save_past_qa 
 from triage_engine import triage_message, get_embedding  
-
+from typing import Optional
 
 app = FastAPI(title = "Airbnb Triage Agent") #creates web server app
 
 class MessageRequest(BaseModel):
     message: str        #defines the shape of the json data a user must send to /triage
+    thread_id: Optional[str] = None #defaults to none if caller doesnt send one
 
 class QARequest(BaseModel):
     question: str  # Must be a text string
@@ -26,9 +27,10 @@ def health_check():
     return {"status": "ok"}
 
 #POST /triage accepts guest message, runs engine and returns JSON (returns the score, response, action)
+#Streamlit sends both the message and the thread_id to FastAPI
 @app.post("/triage")
 def run_triage(req: MessageRequest):
-    action, score, detail = triage_message(req.message)
+    action, score, detail = triage_message(req.message, thread_id = req.thread_id)
     return{
         "action":action,
         "similarity_score": round(float(score),4),

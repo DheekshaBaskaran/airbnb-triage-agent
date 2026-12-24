@@ -65,6 +65,4 @@ baseline_preds = [predict_baseline(m) for m in df["message"]]
 score_predictions(y_true, baseline_preds, "Unguarded LLM Baseline")
 score_predictions(y_true, guarded_preds, "Guarded Triage Engine (Ours)")
 
-print("\n--- MISTAKES TO INSPECT ---")
-
 
