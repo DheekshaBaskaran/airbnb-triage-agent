@@ -21,6 +21,7 @@ def init_db():
             category TEXT,
             content TEXT,
             embedding DOUBLE PRECISION[]
+    
         );
     """)
 # Create the past_qa table 
@@ -30,6 +31,7 @@ def init_db():
             question TEXT NOT NULL,
             answer TEXT NOT NULL,
             embedding DOUBLE PRECISION[],
+       
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     """)
@@ -42,28 +44,29 @@ def init_db():
             action TEXT,
             similarity_score DOUBLE PRECISION,
             detail TEXT,
+      
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     """)
-#adds thread if column to pre existing table
-    cur.execute("""
-        ALTER TABLE triage_logs
-        ADD COLUMN IF NOT EXISTS thread_id TEXT;
-                """)
+#adds column to pre existing table
+    cur.execute("""ALTER TABLE triage_logs ADD COLUMN IF NOT EXISTS thread_id TEXT; """)
+    cur.execute("ALTER TABLE house_manual ADD COLUMN IF NOT EXISTS property_id TEXT;")
+    cur.execute("ALTER TABLE past_qa ADD COLUMN IF NOT EXISTS property_id TEXT;")
+    cur.execute("ALTER TABLE triage_logs ADD COLUMN IF NOT EXISTS property_id TEXT;")
 
     conn.commit()
     cur.close()
     conn.close()
  # INSERT INTO  adds a new row; %s are  placeholders for  4 values
-def log_triage(guest_message, action, score, detail, thread_id=None): #thread id optional
+def log_triage(guest_message, action, score, detail, thread_id=None, property_id=None): #thread id optional
     conn = get_connection()
     cur = conn.cursor()
     cur.execute(
         """
-        INSERT INTO triage_logs (guest_message, action, similarity_score, detail, thread_id)
-        VALUES (%s, %s, %s, %s, %s);
+        INSERT INTO triage_logs (guest_message, action, similarity_score, detail, thread_id, property_id)
+        VALUES (%s, %s, %s, %s, %s, %s);
         """,
-        (guest_message, action, float(score), detail, thread_id)  # Fills the 4 %s spots
+        (guest_message, action, float(score), detail, thread_id, property_id)  # Fills the 4 %s spots
     )
     conn.commit() #presses save so postgres keeps the new row
     cur.close()
@@ -109,7 +112,7 @@ def get_thread_history(thread_id, limit=5):
     rows.reverse()
     return rows
 
-def save_past_qa(question, answer, embedding):
+def save_past_qa(question, answer, embedding, property_id=None):
     conn = get_connection()
     cur = conn.cursor()
     clean_embedding = []
@@ -117,30 +120,30 @@ def save_past_qa(question, answer, embedding):
         clean_embedding.append(float(i)) #convert each numpy float to a standard Python float
     
     cur.execute(
-        """INSERT INTO past_qa(question, answer, embedding)
-        VALUES(%s, %s, %s);
+        """INSERT INTO past_qa(question, answer, embedding, property_id)
+        VALUES(%s, %s, %s, %s);
         """,
-        (question, answer, clean_embedding) #fills placeholders
+        (question, answer, clean_embedding, property_id) #fills placeholders
     )
 
     conn.commit()  # Saves the new row to Supabase
     cur.close()
     conn.close()
 
-def get_all_past_qa():
+def get_all_past_qa(property_id):
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("SELECT id, question, answer, embedding FROM past_qa;") #get the 4 columns we need
+    cur.execute("SELECT id, question, answer, embedding FROM past_qa WHERE property_id = %s;",(property_id,)) #get the 4 columns we need
     rows = cur.fetchall()
 
     cur.close()
     conn.close()
     return rows
 
-def get_house_manual():
+def get_house_manual(property_id):
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("SELECT id, category, content, embedding FROM house_manual;") #gets 4 columns 
+    cur.execute("SELECT id, category, content, embedding FROM house_manual WHERE property_id = %s;",(property_id,)) #gets 4 columns 
     rows = cur.fetchall() # Returns a list of (id, category, content, embedding)
     cur.close()
     conn.close()

@@ -95,21 +95,21 @@ def cosine_similarity(vec_a, vec_b):
     return np.dot(vec_a, vec_b)/(np.linalg.norm(vec_a)* np.linalg.norm(vec_b))
 
 
-def find_best_match(message):
+def find_best_match(message, property_id="ember_den"):
     best_score = -1
     best_rule = ""
     msg_vec = get_embedding(message)
    
    # compares guest's question with every rule in house manual to find the closest match
    #pulls house manual rows from supabase
-    manual_rows = get_house_manual()
+    manual_rows = get_house_manual(property_id)
     for rule_id, category, content, rule_embedding in manual_rows:
         score = cosine_similarity(msg_vec, rule_embedding)
         if score > best_score:
             best_score = score
             best_rule = content
     
-    past_qa_rows = get_all_past_qa() #pull saved QAs and check each one
+    past_qa_rows = get_all_past_qa(property_id) #pull saved QAs and check each one
     for qa_id, question, answer, qa_embedding in past_qa_rows:
         qa_score = cosine_similarity (msg_vec, qa_embedding)
         if qa_score > best_score:
@@ -118,11 +118,11 @@ def find_best_match(message):
     return best_score, best_rule
 
 
-def triage_message(message, threshold = 0.45, thread_id = None):
+def triage_message(message, threshold = 0.45, thread_id = None, property_id="ember_den"):
     if check_urgent_keywords(message):
         action, score, detail=  "ESCALATE", 0.0, "Urgent keyword detected"
     else:
-        best_score, best_rule = find_best_match(message)
+        best_score, best_rule = find_best_match(message, property_id=property_id)
         if best_score < threshold:
             action, score, detail=  "ESCALATE", best_score, "Low confidence"
         else:
@@ -132,7 +132,7 @@ def triage_message(message, threshold = 0.45, thread_id = None):
 
             reply = draft_reply(message, best_rule, history = history) #pass history to claude
             action, score, detail= "ROUTINE", best_score, reply
-    log_triage(message, action, score, detail, thread_id = thread_id) #saves decision to supabase; thread id: saves which guest sent message
+    log_triage(message, action, score, detail, thread_id = thread_id, property_id=property_id) #saves decision to supabase; thread id: saves which guest sent message
     return action, score, detail
     
 

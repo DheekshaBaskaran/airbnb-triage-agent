@@ -13,16 +13,18 @@ security = HTTPBasic() #tells fastapi to espect basic auth username and password
 class MessageRequest(BaseModel):
     message: str        #defines the shape of the json data a user must send to /triage
     thread_id: Optional[str] = None #defaults to none if caller doesnt send one
+    property_id: str = "ember_den"  # Defaults to ember_den if not provided
 
 class QARequest(BaseModel):
     question: str  # Must be a text string
-    answer: str    
+    answer: str 
+    property_id: str = "ember_den"    
 
 # POST endpoint because we are sending new data to save in the database
 @app.post("/qa")
 def add_past_qa(request: QARequest):
     embedding = get_embedding(request.question) #turn guest's q into embedding vector
-    save_past_qa(request.question, request.answer, embedding) #save to database
+    save_past_qa(request.question, request.answer, embedding, property_id=request.property_id) #save to database; pass property id so the saved answer corresponds to that property
     return {"status": "saved", "question": request.question}
 
 #GET / checks if server is alive
@@ -34,7 +36,7 @@ def health_check():
 #Streamlit sends both the message and the thread_id to FastAPI
 @app.post("/triage")
 def run_triage(req: MessageRequest):
-    action, score, detail = triage_message(req.message, thread_id = req.thread_id)
+    action, score, detail = triage_message(req.message, thread_id = req.thread_id, property_id=req.property_id)
     return{
         "action":action,
         "similarity_score": round(float(score),4),

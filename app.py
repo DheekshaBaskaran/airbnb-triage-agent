@@ -11,6 +11,7 @@ tab1, tab2 = st.tabs(['Live Tester', 'Ops Dashboard']) #2 clickable tabs
 #tab1 (live tester)
 
 with tab1: 
+    property_id = st.selectbox("Select Property:", ["ember_den", "other_cabin"])
     thread_id = st.text_input("Guest/Thread ID (Optional):", placeholder="e.g. guest_sarah") #textbox to group messages from same guest
     msg = st.text_area("Enter a guest message:", placeholder='e.g. What is the wifi password?')
 
@@ -22,7 +23,7 @@ with tab1:
                 clean_thread_id = None
 
             #sends message adn thread_id as json to POST /triage endpoint
-            res = requests.post(f'{API_URL}/triage', json={"message":msg, "thread_id": clean_thread_id}) 
+            res = requests.post(f'{API_URL}/triage', json={"message":msg, "thread_id": clean_thread_id, "property_id": property_id}) 
             data = res.json() #converts JSON response to dictionary in python
 
             # Show a red alert for ESCALATE or a green box for ROUTINE
@@ -51,7 +52,8 @@ with tab1:
                         f"{API_URL}/qa",
                         json={
                             "question": st.session_state["last_escalated"],
-                            "answer": host_answer
+                            "answer": host_answer,
+                            "property_id": property_id  # new host answers saved under selected property
                         }
                     )
                     if qa_res.status_code == 200:
@@ -65,5 +67,5 @@ with tab2:
         rows = res.json()["logs"]
 
 #turns the rows into a labled table and displays
-        df = pd.DataFrame(rows, columns=["ID", "Guest Message", "Action", "Score", "Detail", "Timestamp", "Thread ID"])
+        df = pd.DataFrame(rows, columns=["ID", "Guest Message", "Action", "Score", "Detail", "Timestamp", "Thread ID","Property ID"])
         st.dataframe(df, use_container_width=True)
