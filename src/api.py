@@ -47,12 +47,39 @@ def fetch_logs(limit: int = 10):
     rows = get_recent_logs(limit)
     return {"logs": rows}
 
+# Translates OwnerRez's  property IDs into readable cabin names
+PROPERTY_MAP = {
+    "473443": "ember_den"
+}
 #runs in background AFTER we reply 200 OK to ownerrez
 def process_ownerrez_webhook(payload: dict):
     print("recieved ownerrez webhook:", payload) #lets us see JSON ownerrez sends
+  # OwnerRez puts the message inside "entity", so check there first
+    if "entity" in payload:
+        data = payload["entity"]
+    else:
+        data = payload  # Fallback so your simple curl tests still work
 
-    guest_msg = payload.get('body') #look for guest message and thread id in JSON
-    thread_id = payload.get("thread_id")
+    guest_msg = data.get("body")
+    raw_thread_id = data.get("thread_id")
+    raw_property_id = data.get("property_id")
+
+    # Convert thread_id to a string if it exists (OwnerRez sends numbers)
+    if raw_thread_id is not None:
+        thread_id = str(raw_thread_id)
+    else:
+        thread_id = None
+
+    # Translate 473443 -> "ember_den" using PROPERTY_MAP
+    if raw_property_id is not None:
+        raw_prop_str = str(raw_property_id)
+        if raw_prop_str in PROPERTY_MAP:
+            property_id = PROPERTY_MAP[raw_prop_str]
+        else:
+            property_id = raw_prop_str  # Keeps the raw ID if a new property isn't in the map yet
+    else:
+        property_id = "ember_den"
+
 
     if guest_msg:
         triage_message(guest_msg, thread_id = thread_id) #only run triage if webhook included message
