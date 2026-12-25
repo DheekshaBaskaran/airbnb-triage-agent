@@ -80,6 +80,11 @@ HARD_STOP_KEYWORDS = [
     "complaint", "disappointed", "unacceptable", "review", "police", "noise","keeps going off", "won't stop"
 ]
 
+NO_ACTION_PHRASES = [
+    "thank you", "thanks", "thanks!", "thx", "ty",
+    "ok", "okay", "got it", "sounds good", "perfect", "great", "awesome"
+]
+
 #checks if the message contains one of these key words
 def check_urgent_keywords(message):
     for keyword in HARD_STOP_KEYWORDS:
@@ -90,6 +95,14 @@ def check_urgent_keywords(message):
 #turns the text into number form
 def get_embedding(text):
     return model.encode(text)
+
+def is_pleasantry(message):
+    # Clean up message
+    clean_msg = message.strip().lower().rstrip(".! ")
+    for phrase in NO_ACTION_PHRASES:
+        if clean_msg == phrase:
+            return True
+    return False
 
 #uses numpy to calculate cosine similarity using formula
 def cosine_similarity(vec_a, vec_b):
@@ -118,7 +131,7 @@ def find_best_match(message, property_id="ember_den"):
             best_rule = answer #use the hosts's saved answer 
     return best_score, best_rule
 
-def send_whatsapp_alert(message, reason, property_id='ember den'):
+def send_whatsapp_alert(message, reason, property_id='ember_den'):
 
     phone = os.getenv("CALLMEBOT_PHONE") #read phone num and api key from env
     api_key = os.getenv("CALLMEBOT_API_KEY")
@@ -152,6 +165,10 @@ def send_whatsapp_alert(message, reason, property_id='ember den'):
 def triage_message(message, threshold = 0.45, thread_id = None, property_id="ember_den"):
     if check_urgent_keywords(message):
         action, score, detail=  "ESCALATE", 0.0, "Urgent keyword detected"
+   
+    elif is_pleasantry(message):
+        action, score, detail = "IGNORE", 1.0, "No reply needed (pleasantry)"
+
     else:
         best_score, best_rule = find_best_match(message, property_id=property_id)
         if best_score < threshold:
@@ -167,7 +184,7 @@ def triage_message(message, threshold = 0.45, thread_id = None, property_id="emb
 
     if action == "ESCALATE":
         send_whatsapp_alert(message, detail, property_id = property_id) #detail = reason for escalation
-        
+
     return action, score, detail
     
 
