@@ -52,37 +52,65 @@ PROPERTY_MAP = {
     "473443": "ember_den"
 }
 #runs in background AFTER we reply 200 OK to ownerrez
+PROPERTY_MAP = {
+    "473443": "ember_den"
+}
+
 def process_ownerrez_webhook(payload: dict):
-    print("recieved ownerrez webhook:", payload) #lets us see JSON ownerrez sends
-  # OwnerRez puts the message inside "entity", so check there first
+    print("Received OwnerRez webhook:", payload)
+
+    # 1. Unwrap "entity" if present (fallback to payload for simple curl tests)
     if "entity" in payload:
         data = payload["entity"]
     else:
-        data = payload  # Fallback so your simple curl tests still work
+        data = payload
+
+    # 2. Skip outgoing host replies and unsent drafts
+    from_role = data.get("from_role")
+    if from_role is not None and from_role != "guest":
+        print("Skipping non-guest message from:", from_role)
+        return
+
+    if data.get("is_draft") == True:
+        print("Skipping draft message.")
+        return
+
+    # 3. Grab the nested "thread" dictionary where OwnerRez stores thread_id and property_id
+    thread_info = data.get("thread")
+    if thread_info is None:
+        thread_info = {}
 
     guest_msg = data.get("body")
-    raw_thread_id = data.get("thread_id")
-    raw_property_id = data.get("property_id")
 
-    # Convert thread_id to a string if it exists (OwnerRez sends numbers)
+    # Look inside "thread" first, then fall back to top-level for curl tests
+    raw_thread_id = thread_info.get("id")
+    if raw_thread_id is None:
+        raw_thread_id = data.get("thread_id")
+
+    raw_property_id = thread_info.get("property_id")
+    if raw_property_id is None:
+        raw_property_id = data.get("property_id")
+
+    # 4. Convert thread_id to text
     if raw_thread_id is not None:
         thread_id = str(raw_thread_id)
     else:
         thread_id = None
 
-    # Translate 473443 -> "ember_den" using PROPERTY_MAP
+    # 5. Translate property_id using PROPERTY_MAP (473443 -> "ember_den")
     if raw_property_id is not None:
         raw_prop_str = str(raw_property_id)
         if raw_prop_str in PROPERTY_MAP:
             property_id = PROPERTY_MAP[raw_prop_str]
         else:
-            property_id = raw_prop_str  # Keeps the raw ID if a new property isn't in the map yet
+            property_id = raw_prop_str
     else:
         property_id = "ember_den"
 
-
+    # 6. Run triage only if there is an actual message
     if guest_msg:
-        triage_message(guest_msg, thread_id = thread_id) #only run triage if webhook included message
+        triage_message(guest_msg, thread_id=thread_id, property_id=property_id)
+
 
 #url that ownerrez will send POST requests to
 # {secret} grabs whatever token is at the end of the URL
