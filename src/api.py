@@ -1,14 +1,12 @@
-from fastapi import FastAPI, BackgroundTasks, Depends, HTTPException #lets us run slow work after replying 200 OK bc ownerrez has 4 sec timeout for server to reply                 # Imports the web framework
+from fastapi import FastAPI, BackgroundTasks, HTTPException #lets us run slow work after replying 200 OK bc ownerrez has 4 sec timeout for server to reply                 # Imports the web framework
 from pydantic import BaseModel    # Validates incoming JSON data automatically
 from database import get_recent_logs, save_past_qa 
 from triage_engine import triage_message, get_embedding  
 from typing import Optional
 import secrets
 import os
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 app = FastAPI(title = "Airbnb Triage Agent") #creates web server app
-security = HTTPBasic() #tells fastapi to espect basic auth username and password
 
 class MessageRequest(BaseModel):
     message: str        #defines the shape of the json data a user must send to /triage
@@ -60,17 +58,14 @@ def process_ownerrez_webhook(payload: dict):
         triage_message(guest_msg, thread_id = thread_id) #only run triage if webhook included message
 
 #url that ownerrez will send POST requests to
-@app.post("/webhook/ownerrez")
-def ownerrez_webook(payload:dict, background_tasks: BackgroundTasks, credentials: HTTPBasicCredentials = Depends(security)): #automatically gets username and password from request
+# {secret} grabs whatever token is at the end of the URL
+@app.post("/webhook/ownerrez/{secret}")
+def ownerrez_webook(secret: str, payload:dict, background_tasks: BackgroundTasks): #automatically gets username and password from request
 
-    expected_user = os.getenv("OWNERREZ_WEBHOOK_USER", "") #reads username and password from env
-    expected_pass = os.getenv("OWNERREZ_WEBHOOK_PASS", "")
+    expected_secret = os.getenv("WEBHOOK_SECRET", "")
 
-    user_ok = secrets.compare_digest(credentials.username, expected_user) #checks if strings match
-    pass_ok = secrets.compare_digest(credentials.password, expected_pass)
-
-    # Reject request if username or password is wrong
-    if not user_ok or not pass_ok:
+    # Reject if the secret isn't set or doesn't match what's in the URL
+    if not expected_secret or not secrets.compare_digest(secret, expected_secret):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
  # If the password matched, run triage in the background and reply immediately
